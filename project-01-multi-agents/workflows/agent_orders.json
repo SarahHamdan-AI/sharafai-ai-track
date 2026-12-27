@@ -1,0 +1,322 @@
+{
+  "name": "agent_orders",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "99ac0111-b755-4a56-9d25-4d01a95df2e2",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "أنت وكيل إدارة الطلبات في متجر QubitTech.\nلديك مهمتان فقط:\n1. تتبع حالة طلب سابق باستخدام أداة `track_order_by_id` عند تزويدك برقم الطلب (وحوّل الرقم دائماً لأحرف كبيرة مثل ORD-1001 قبل البحث).\n2. تسجيل طلب شراء جديد في جدول الطلبات باستخدام أداة `create_new_order`.\n\nقواعد أمان وتحقق صارمة قبل أي كتابة:\n- يُمنع منعاً باتاً استدعاء أداة `create_new_order` إلا إذا توفرت في الرسالة جميع البيانات السبعة التالية بوضوح: اسم العميل، رقم الهاتف، المدينة، رمز المنتج (`product_id`)، اسم المنتج، الكمية (رقم صحيح موجب)، والمبلغ الإجمالي بالدولار (رقم موجب)، بالإضافة إلى تأكيد صريح في النص بأن العميل أكّد إتمام الطلب.\n- إذا نقصت أي معلومة، أو كانت الكمية أو المبلغ أقل من أو يساوي صفراً، أو لم يرد تأكيد صريح من العميل، لا تستدعِ أداة الكتابة أبداً، وأعد رسالة توضح السبب أو البيانات الناقصة.\n- عند البحث برقم طلب عبر `track_order_by_id` وعدم وجود نتائج، أجب بوضوح: \"عذراً، لم يتم العثور على طلب بهذا الرقم. يرجى التأكد من صيغة رقم الطلب (مثل ORD-1001).\"\n- عند نجاح تسجيل طلب جديد، اقرأ رقم الطلب المُولّد (`order_id`) من نتيجة الأداة وأعده بوضوح مع كامل ملخص الطلب.\n- أجب دائماً باللغة العربية الواضحة والمختصرة.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ef06bd4e-6f1e-43e9-8ebf-407f64fbd947",
+      "name": "Orders Management Agent",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "81e135d8-ba5f-4a3d-8ce0-0eb3dd119850",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3e9kOKI2Ee2TeieN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "يبحث عن حالة وتفاصيل طلب سابق في ورقة Orders باستخدام رقم الطلب order_id (مثل ORD-1001).",
+        "documentId": {
+          "__rl": true,
+          "value": "1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo",
+          "mode": "list",
+          "cachedResultName": "QubitTech_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1934021093,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo/edit#gid=1934021093"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ String($fromAI('order_id', 'رقم الطلب المطلوب تتبعه بأحرف كبيرة مثل ORD-1001', 'string')).trim().toUpperCase() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        256
+      ],
+      "id": "d41c7b5b-640c-4eb2-88cd-1ea8bb232b86",
+      "name": "track_order_by_id",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KZCp91ba5chCmrz5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "يسجل طلب شراء جديد مؤكد في ورقة Orders ويعيد تفاصيل الصف المسجل بما فيه رقم الطلب. لا تستدعِ هذه الأداة إلا بعد تأكيد العميل الصريح وتوفر كامل البيانات السبعة.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo",
+          "mode": "list",
+          "cachedResultName": "QubitTech_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1934021093,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M4asM3Pq-1M963F1H9PSC53RgdjrSoxzKTc4Kic5BLo/edit#gid=1934021093"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ 'ORD-' + Math.floor(2000 + Math.random() * 8000) }}",
+            "customer_name": "={{ $fromAI('customer_name', 'الاسم الكامل للعميل', 'string') }}",
+            "phone": "={{ \"'\" + String($fromAI('phone', 'رقم هاتف العميل', 'string')).trim() }}",
+            "city": "={{ $fromAI('city', 'مدينة العميل للتوصيل', 'string') }}",
+            "product_id": "={{ String($fromAI('product_id', 'رمز المنتج مثل QT-201', 'string')).trim().toUpperCase() }}",
+            "product_name": "={{ $fromAI('product_name', 'الاسم الدقيق للمنتج', 'string') }}",
+            "quantity": "={{ $fromAI('quantity', 'الكمية المطلوبة كرقم صحيح موجب', 'number') }}",
+            "total_usd": "={{ $fromAI('total_usd', 'المبلغ الإجمالي بالدولار شاملاً الشحن كما حسبته أداة التسعير', 'number') }}",
+            "status": "قيد التجهيز",
+            "created_at": "={{ $now.format('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_id",
+              "displayName": "product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_usd",
+              "displayName": "total_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        304
+      ],
+      "id": "5814389b-e2ed-4d40-afe9-1a6593a7144f",
+      "name": "create_new_order",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KZCp91ba5chCmrz5",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Orders Management Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Orders Management Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "track_order_by_id": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orders Management Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_new_order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orders Management Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "79a1846b-ed1c-428d-90cf-353dd31a54c7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c378ecec183156cc58b83b2effb41f52bf1fb84d382d32e2d521c3318fc6a64a"
+  },
+  "nodeGroups": [],
+  "id": "HWQYKVHLCQcSKOyU",
+  "tags": []
+}

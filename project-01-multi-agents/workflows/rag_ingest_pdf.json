@@ -1,0 +1,162 @@
+{
+  "name": "rag_ingest_pdf",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "QubitTech PDF Loader",
+        "formDescription": "ارفع ملف دليل السياسات والكفالة الرسمي لمتجر QubitTech (PDF) لتحديث قاعدة المعرفة.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "pdf_file",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -240,
+        -192
+      ],
+      "id": "d8a6e40d-3095-4842-994f-f21aefe6ee86",
+      "name": "On form submission",
+      "webhookId": "ab9ea4f9-41e7-4de3-9bf0-87308746b9d1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "qubittech_policies",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        -16,
+        -176
+      ],
+      "id": "55eefad6-35ad-4c6b-8fba-a0bf5d792cf8",
+      "name": "Simple Vector Store",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "344d8b41-484c-4db6-b139-1ccc0c6eaee8",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3e9kOKI2Ee2TeieN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        32
+      ],
+      "id": "9d7d030b-2cc6-4b6e-8c15-392497d9bbf2",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 600,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        208,
+        240
+      ],
+      "id": "3dbfa639-97e6-401a-a476-2f2eac6b6c82",
+      "name": "Recursive Character Text Splitter"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f404a350-c164-4fb8-a05a-efb2d53fadae",
+  "meta": {
+    "instanceId": "c378ecec183156cc58b83b2effb41f52bf1fb84d382d32e2d521c3318fc6a64a"
+  },
+  "nodeGroups": [],
+  "id": "TJmPhZQz9XI6GBol",
+  "tags": []
+}

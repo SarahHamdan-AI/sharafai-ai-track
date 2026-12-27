@@ -1,0 +1,61 @@
+{
+  "name": "mcp_pricing_server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "qubittech-pricing"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e545ce6-14fa-4d9f-ad2e-70e40ead266f",
+      "name": "MCP Server Trigger",
+      "webhookId": "6c180e59-9ae2-4c48-b41a-98432e04e77e"
+    },
+    {
+      "parameters": {
+        "description": "تحسب بدقة حتمية المجموع الفرعي وتكلفة الشحن ومدة التوصيل والمجموع الإجمالي للطلب حسب سياسة متجر QubitTech (دمشق 5$، المحافظات 10$، ومجاناً لأي طلب يتجاوز 500$). يجب تمرير unit_price و quantity و city.",
+        "jsCode": "const normalizeDigits = (val) => String(val ?? '')\n  .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))\n  .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776));\n\nlet data = {};\ntry {\n  data = typeof query === 'string' ? JSON.parse(query) : (query || {});\n} catch (err) {\n  return JSON.stringify({ error: 'صيغة المدخلات غير صالحة. يجب تمرير JSON يحتوي على unit_price و quantity و city.' });\n}\n\nconst unitPrice = parseFloat(normalizeDigits(data.unit_price).replace(/[^0-9.]/g, '')) || 0;\nconst quantity = parseInt(normalizeDigits(data.quantity).replace(/[^0-9]/g, ''), 10) || 0;\nconst city = String(data.city || '').trim();\n\nif (unitPrice <= 0 || quantity <= 0 || quantity > 100 || !city) {\n  return JSON.stringify({\n    error: 'بيانات غير مكتملة أو غير منطقية: يجب تمرير unit_price أكبر من 0، و quantity بين 1 و 100، واسم city صحيح.'\n  });\n}\n\nconst subtotal = Math.round(unitPrice * quantity * 100) / 100;\nconst cityLower = city.toLowerCase();\nconst isDamascus = city.includes('دمشق') || city.includes('الشام') || cityLower.includes('damascus');\nconst freeShipping = subtotal > 500;\nconst shippingCost = freeShipping ? 0 : (isDamascus ? 5 : 10);\nconst totalUsd = Math.round((subtotal + shippingCost) * 100) / 100;\n\nreturn JSON.stringify({\n  unit_price_usd: unitPrice,\n  quantity,\n  subtotal_usd: subtotal,\n  city,\n  free_shipping_applied: freeShipping,\n  shipping_usd: shippingCost,\n  total_usd: totalUsd,\n  delivery_eta: isDamascus ? 'خلال 24 ساعة عمل' : 'خلال 2 إلى 4 أيام عمل',\n  note: freeShipping\n    ? 'تم تطبيق الشحن المجاني بالكامل لأن قيمة الطلب تتجاوز 500$'\n    : `شحن قياسي إلى ${city} (${shippingCost}$)`\n});",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\n  \"unit_price\": 320,\n  \"quantity\": 2,\n  \"city\": \"حلب\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        208
+      ],
+      "id": "302d4bd1-5d14-40cc-b504-6aff977257fd",
+      "name": "calculate_order_quote"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "calculate_order_quote": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ae721ff5-7ab1-439b-9213-8394ea72414a",
+  "meta": {
+    "instanceId": "c378ecec183156cc58b83b2effb41f52bf1fb84d382d32e2d521c3318fc6a64a"
+  },
+  "nodeGroups": [],
+  "id": "wfjw8NvIynvOOq1l",
+  "tags": []
+}
