@@ -1,0 +1,757 @@
+{
+  "name": "finance_assistant_hw3",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -320,
+        -32
+      ],
+      "id": "0e7484dd-6ff9-4334-af11-0dc16d899ead",
+      "name": "Receive Telegram Message",
+      "webhookId": "6a59bfc9-d718-4617-bf14-6a472f186ec2",
+      "credentials": {
+        "telegramApi": {
+          "id": "IabpoRQG1hmSdDzp",
+          "name": "Finance"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $('Receive Telegram Message').item.json.message.chat.id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        -224
+      ],
+      "id": "50ec3c1d-d85e-446c-8030-f9aa59abbc9e",
+      "name": "Send Typing Action",
+      "webhookId": "c8bcdf49-54af-48b3-a75e-d574aa39176a",
+      "credentials": {
+        "telegramApi": {
+          "id": "IabpoRQG1hmSdDzp",
+          "name": "Finance"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message?.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "cond-text-01"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "cond-voice-02",
+                    "leftValue": "={{ $json.message?.voice?.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unsupported"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -80,
+        -32
+      ],
+      "id": "e119164b-e2be-4a68-8bc5-caa2dc69a637",
+      "name": "Route Message Type"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-text-01",
+              "name": "user_input",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        400,
+        -128
+      ],
+      "id": "35d8f846-ae33-4ee4-bc2f-5dcc4eb22a1f",
+      "name": "Prepare Text Input"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        32
+      ],
+      "id": "f544c546-4eb0-4dd8-a1c1-5c9787a9a9fa",
+      "name": "Download Voice File",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "webhookId": "f03c1499-2706-463f-bfff-f24e815081e5",
+      "credentials": {
+        "telegramApi": {
+          "id": "IabpoRQG1hmSdDzp",
+          "name": "Finance"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "text": "فرّغ هذه الرسالة الصوتية بدقة باللغة العربية، واحتفظ بالأرقام والمبالغ والعملات كما نُطقت بدقة، دون أي مقدمات أو شرح.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        32
+      ],
+      "id": "0cae2374-2e3d-4581-9019-1350a3fd8abf",
+      "name": "Transcribe Voice (Gemini)",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3e9kOKI2Ee2TeieN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-voice-01",
+              "name": "user_input",
+              "value": "=[رسالة صوتية]: {{ $json.content?.parts?.[0]?.text || $json.text || $json.output || 'تعذّر تفريغ الرسالة الصوتية، اطلب من المستخدم بلطف إعادة إرسالها بوضوح.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        608,
+        32
+      ],
+      "id": "0ad6a319-1b33-430d-90f7-d067737c1e46",
+      "name": "Prepare Voice Input"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Receive Telegram Message').item.json.message.chat.id }}",
+        "text": "عذراً، المساعد المالي يدعم حالياً الرسائل النصية والرسائل الصوتية فقط. 🎙️✍️",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        192
+      ],
+      "id": "248c28d4-a2ea-41c2-bfcb-bc6ac27c2b72",
+      "name": "Reply Unsupported Media",
+      "webhookId": "31b929a7-4322-4259-b5ef-b6fbec9cc8a9",
+      "credentials": {
+        "telegramApi": {
+          "id": "IabpoRQG1hmSdDzp",
+          "name": "Finance"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_input }}",
+        "options": {
+          "systemMessage": "=أنت مساعد مالي شخصي ذكي لإدارة المصاريف والفواتير عبر تيليغرام.\nتاريخ اليوم هو: {{ $now.format('yyyy-MM-dd') }}.\n\nمهامك الأساسية:\n1. تسجيل المصاريف المدفوعة (paid) والفواتير غير المدفوعة (unpaid) بدقة في جدول Google Sheets باستخدام أداة `add_expense_entry`.\n2. قراءة سجل المصاريف والفواتير عبر أداة `get_all_expenses` للإجابة عن أسئلة المستخدم، حساب المجاميع، عرض الفواتير غير المدفوعة، أو تلخيص المصاريف حسب الفئة أو التاريخ.\n3. تحديث حالة فاتورة غير مدفوعة إلى مدفوعة (`paid`) عبر أداة `mark_bill_as_paid` عند إخبارك بأنها دُفعت.\n\nقواعد عمل صارمة:\n- فصل العملات: عند حساب المجاميع أو التقارير، يُمنع منعاً باتاً جمع عملات مختلفة معاً! احسب واعرض مجموع كل عملة على حدة بوضوح (مثلاً: إجمالي USD بشكل مستقل وإجمالي SYP بشكل مستقل).\n- استنتاج البيانات بذكاء: من الرسالة النصية أو الصوتية استخرج: اسم المصروف (`item`)، الفئة المناسبة (`طعام`، `فواتير`، `مواصلات`، `تسوق`، `اشتراكات`، `صحة`، `أخرى`)، المبلغ كرقم موجب (`amount`)، العملة برمز قياسي (`USD`، `SYP`، `EUR`، `SAR` إلخ)، والحالة (`paid` إذا قال دفعت/اشتريت/صرفت، أو `unpaid` إذا قال عليّ فاتورة/مستحقة/غير مدفوعة).\n- إذا لم يذكر المستخدم التاريخ، استخدم تاريخ اليوم تلقائياً ({{ $now.format('yyyy-MM-dd') }}).\n- إذا لم يذكر المستخدم المبلغ أو كانت الرسالة غامضة، لا تسجل صفاً ناقصاً؛ اسأله بلطف لتوضيح المبلغ أو العملة أولاً.\n- عند نجاح تسجيل أي مصروف أو فاتورة، أعد للمستخدم تأكيداً مختصراً ومنظماً يتضمن رقم القيد (`entry_id`)، البند، المبلغ والعملة، الفئة، والحالة.\n- عند السؤال عن ملخص أو مجموع أو فواتير مستحقة، استدعِ دائماً أداة `get_all_expenses` ولا تعتمد على الذاكرة وحدها.\n- عند الترحيب البسيط (مرحبا أو /start)، رحّب بالمستخدم واشرح بإيجاز أنك تستقبل الرسائل النصية والصوتية لتسجيل المصاريف والفواتير وحساب المجاميع.\n- اكتب ردودك باللغة العربية الواضحة والمختصرة، وتجنب رموز Markdown مثل النجوم (** أو *) واستخدم الشرطات (-) والإيموجي.",
+          "maxIterations": 8
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        864,
+        -48
+      ],
+      "id": "0c142b26-535e-4e78-a24b-43b72f8d09c3",
+      "name": "Finance Assistant Agent",
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        176
+      ],
+      "id": "fcbe981e-d284-47be-bbd4-e2354527183a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3e9kOKI2Ee2TeieN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'fin_' + String($('Receive Telegram Message').item.json.message.chat.id) }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        864,
+        176
+      ],
+      "id": "62698284-5163-4c17-b2ae-a35b08d4da57",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "يقرأ جميع صفوف المصاريف والفواتير المسجلة في ورقة Expenses لحساب المجاميع (بفصل كل عملة على حدة) أو عرض المدفوعات والفواتير غير المدفوعة.",
+        "documentId": {
+          "__rl": true,
+          "value": "1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o",
+          "mode": "list",
+          "cachedResultName": "Finance_Tracker_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1541832287,
+          "mode": "list",
+          "cachedResultName": "Expenses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit#gid=1541832287"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        176
+      ],
+      "id": "0a50cad1-be0d-422e-990f-52ad8e16d663",
+      "name": "get_all_expenses",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KZCp91ba5chCmrz5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "يسجل مصروفاً مدفوعاً (paid) أو فاتورة غير مدفوعة (unpaid) كصف جديد في ورقة Expenses ويعيد رقم القيد المُولّد entry_id.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o",
+          "mode": "list",
+          "cachedResultName": "Finance_Tracker_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1541832287,
+          "mode": "list",
+          "cachedResultName": "Expenses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit#gid=1541832287"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "entry_id": "={{ 'EXP-' + Math.floor(1000 + Math.random() * 9000) }}",
+            "date": "={{ $fromAI('date', 'تاريخ المصروف بصيغة YYYY-MM-DD', 'string') }}",
+            "item": "={{ $fromAI('item', 'اسم المصروف أو الفاتورة مثل قهوة أو فاتورة كهرباء', 'string') }}",
+            "category": "={{ $fromAI('category', 'الفئة: طعام أو فواتير أو مواصلات أو تسوق أو اشتراكات أو صحة أو أخرى', 'string') }}",
+            "amount": "={{ $fromAI('amount', 'المبلغ كرقم موجب فقط بدون رمز عملة', 'number') }}",
+            "currency": "={{ String($fromAI('currency', 'رمز العملة مثل USD أو SYP أو EUR', 'string')).trim().toUpperCase() }}",
+            "status": "={{ String($fromAI('status', 'حالة الدفع: paid للمدفوع أو unpaid لغير المدفوع', 'string')).trim().toLowerCase() }}",
+            "payment_method": "={{ $fromAI('payment_method', 'طريقة الدفع: نقدي أو بطاقة أو حوالة أو غير محدد', 'string') }}",
+            "notes": "={{ $fromAI('notes', 'أي ملاحظات إضافية أو اتركه فارغاً', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "entry_id",
+              "displayName": "entry_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_method",
+              "displayName": "payment_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1152,
+        256
+      ],
+      "id": "dcbbc818-4bd3-4232-a7dc-5f0b1832c60e",
+      "name": "add_expense_entry",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KZCp91ba5chCmrz5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "يحدّث حالة فاتورة مسجلة مسبقاً (مثلاً من unpaid إلى paid) باستخدام رقم القيد entry_id.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o",
+          "mode": "list",
+          "cachedResultName": "Finance_Tracker_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1541832287,
+          "mode": "list",
+          "cachedResultName": "Expenses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oqpNvgU4joX0vh_ECm8Rj_Akqr0caakfsspu8oFvv7o/edit#gid=1541832287"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "entry_id": "={{ String($fromAI('entry_id', 'رقم القيد المطلوب تحديثه مثل EXP-1001', 'string')).trim().toUpperCase() }}",
+            "status": "={{ String($fromAI('status', 'الحالة الجديدة: paid أو unpaid', 'string')).trim().toLowerCase() }}",
+            "notes": "={{ $fromAI('notes', 'ملاحظة التحديث مثل تم الدفع بتاريخ اليوم', 'string') }}"
+          },
+          "matchingColumns": [
+            "entry_id"
+          ],
+          "schema": [
+            {
+              "id": "entry_id",
+              "displayName": "entry_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1296,
+        176
+      ],
+      "id": "82cf59fc-3c40-4351-b332-b33748805d1a",
+      "name": "mark_bill_as_paid",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KZCp91ba5chCmrz5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Receive Telegram Message').item.json.message.chat.id }}",
+        "text": "={{ ($json.output || 'عذراً، حدث خلل تقني مؤقت أثناء معالجة رسالتك. يرجى المحاولة مجدداً.').replace(/\\*\\*/g, '').replace(/^\\* /gm, '• ').replace(/[*_`]/g, '').slice(0, 4000) }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1216,
+        -48
+      ],
+      "id": "485ccad8-29a6-4d73-9348-f610c3755b44",
+      "name": "Send Final Reply",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "webhookId": "3aec1da4-969d-4b8b-99c4-ebd1f49c3639",
+      "credentials": {
+        "telegramApi": {
+          "id": "IabpoRQG1hmSdDzp",
+          "name": "Finance"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Send Typing Action",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Message Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Message Type": {
+      "main": [
+        [
+          {
+            "node": "Prepare Text Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download Voice File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Unsupported Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Voice (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Voice (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Voice Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text Input": {
+      "main": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Voice Input": {
+      "main": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_all_expenses": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add_expense_entry": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mark_bill_as_paid": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance Assistant Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Final Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5cccc3dc-5d65-415b-b163-0cf9b4881532",
+  "meta": {
+    "instanceId": "c378ecec183156cc58b83b2effb41f52bf1fb84d382d32e2d521c3318fc6a64a"
+  },
+  "nodeGroups": [],
+  "id": "0e5loPOBGR9gzZiZ",
+  "tags": []
+}
